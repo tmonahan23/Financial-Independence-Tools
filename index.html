@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Financial Independence Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0A1F44;
+    --navy-mid: #1D3A6E;
+    --blue-accent: #1A6BCC;
+    --rule: #C8D0DC;
+    --surface: #F5F7FA;
+    --surface-dark: #EBEef3;
+    --text-primary: #0A1F44;
+    --text-secondary: #4A5568;
+    --text-muted: #8A96A8;
+    --white: #FFFFFF;
+    --gold: #B8942A;
+  }
+
+  body {
+    font-family: 'Source Sans 3', sans-serif;
+    font-weight: 400;
+    background: var(--surface);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--navy);
+    padding: 48px 64px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--gold) 0%, var(--gold) 120px, transparent 120px);
+  }
+  .header-eyebrow {
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 14px;
+  }
+  .header-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 38px;
+    font-weight: 600;
+    color: var(--white);
+    line-height: 1.15;
+    margin-bottom: 14px;
+    max-width: 560px;
+  }
+  .header-sub {
+    font-size: 15px;
+    font-weight: 300;
+    color: rgba(255,255,255,0.65);
+    max-width: 520px;
+    line-height: 1.6;
+  }
+  .header-rule {
+    position: absolute;
+    right: 64px;
+    top: 48px;
+    bottom: 40px;
+    width: 1px;
+    background: rgba(255,255,255,0.1);
+  }
+  .header-stat {
+    position: absolute;
+    right: 80px;
+    top: 50%;
+    transform: translateY(-50%);
+    text-align: right;
+  }
+  .header-stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 42px;
+    font-weight: 400;
+    color: var(--white);
+    line-height: 1;
+  }
+  .header-stat-label {
+    font-size: 11px;
+    font-weight: 300;
+    color: rgba(255,255,255,0.5);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  /* MAIN LAYOUT */
+  .main {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 0;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  /* CONTROLS PANEL */
+  .controls {
+    background: var(--white);
+    border-right: 1px solid var(--rule);
+    padding: 36px 32px;
+    min-height: calc(100vh - 180px);
+  }
+  .controls-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .controls-section-label + .controls-section-label,
+  .section-gap {
+    margin-top: 28px;
+  }
+
+  .slider-group {
+    margin-bottom: 20px;
+  }
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 7px;
+  }
+  .slider-label-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .slider-label {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+  .slider-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tip-btn {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 1px solid var(--rule);
+    background: transparent;
+    cursor: pointer;
+    font-size: 9px;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Source Sans 3', sans-serif;
+    flex-shrink: 0;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .tip-btn:hover { border-color: var(--blue-accent); color: var(--blue-accent); }
+
+  .tip-box {
+    display: none;
+    background: #EFF4FB;
+    border-left: 3px solid var(--blue-accent);
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 8px;
+    border-radius: 0 4px 4px 0;
+  }
+  .tip-box strong { font-weight: 600; color: var(--text-primary); }
+  .tip-box .brackets {
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid #C8D4E8;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 3px;
+    background: var(--rule);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--navy);
+    border: 2px solid var(--white);
+    box-shadow: 0 0 0 1px var(--navy);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { background: var(--blue-accent); box-shadow: 0 0 0 1px var(--blue-accent); }
+  input[type=range]::-moz-range-thumb {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--navy);
+    border: 2px solid var(--white);
+    box-shadow: 0 0 0 1px var(--navy);
+    cursor: pointer;
+  }
+
+  /* SCENARIO TOGGLES */
+  .toggle-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .scenario-btn {
+    padding: 5px 13px;
+    border-radius: 2px;
+    border: 1px solid var(--rule);
+    background: transparent;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: 'Source Sans 3', sans-serif;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+    transition: all 0.15s;
+  }
+
+  /* RESULTS PANEL */
+  .results {
+    padding: 36px 40px;
+    background: var(--surface);
+  }
+
+  .results-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  /* SCENARIO CARDS */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  .scenario-card {
+    background: var(--white);
+    border: 1px solid var(--rule);
+    padding: 18px 18px 16px;
+    position: relative;
+  }
+  .card-top-rule {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+  .card-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+  .card-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--surface-dark);
+  }
+  .card-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .card-row-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+  .card-row-val {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .card-row-val.accent { }
+
+  /* CHART */
+  .chart-wrap {
+    background: var(--white);
+    border: 1px solid var(--rule);
+    padding: 24px 24px 20px;
+  }
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+  .chart-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .chart-subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+  .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+  .legend-dash {
+    width: 18px;
+    height: 2px;
+    flex-shrink: 0;
+  }
+  .chart-canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 280px;
+  }
+  .chart-footnote {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 14px;
+    line-height: 1.5;
+    border-top: 1px solid var(--rule);
+    padding-top: 12px;
+  }
+
+  /* FOOTER */
+  .footer {
+    background: var(--white);
+    border-top: 1px solid var(--rule);
+    padding: 16px 64px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .footer-left {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+  }
+  .footer-right {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 768px) {
+    .header { padding: 32px 24px 28px; }
+    .header-rule, .header-stat { display: none; }
+    .main { grid-template-columns: 1fr; }
+    .controls { border-right: none; border-bottom: 1px solid var(--rule); min-height: auto; padding: 28px 20px; }
+    .results { padding: 28px 20px; }
+    .footer { padding: 16px 24px; flex-direction: column; gap: 6px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-eyebrow">Personal Finance Framework</div>
+  <div class="header-title">Financial Independence Calculator</div>
+  <div class="header-sub">Model the portfolio size, monthly budget, and investment rate required to achieve passive income that covers your cost of living — across multiple retirement timelines.</div>
+  <div class="header-rule"></div>
+  <div class="header-stat">
+    <div class="header-stat-num" id="hdr-fi">—</div>
+    <div class="header-stat-label">FI number · Age 60</div>
+  </div>
+</div>
+
+<div class="main">
+  <!-- CONTROLS -->
+  <div class="controls">
+    <div class="controls-section-label">Your situation</div>
+
+    <div class="slider-group">
+      <div class="slider-header">
+        <div class="slider-label-wrap">
+          <span class="slider-label">Current age</span>
+        </div>
+        <span class="slider-value" id="v-age">33 yrs</span>
+      </div>
+      <input type="range" id="s-age" min="18" max="60" value="33" step="1">
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-header">
+        <div class="slider-label-wrap">
+          <span class="slider-label">Monthly budget at FI</span>
+          <button class="tip-btn" data-tip="tip1">?</button>
+        </div>
+        <span class="slider-value" id="v-exp">$4,000</span>
+      </div>
+      <div class="tip-box" id="tip1">
+        Start with your <strong>current monthly spending in today's dollars</strong>, then subtract costs that won't exist at FI — debt payments, childcare, commuting, work expenses. What remains is what your portfolio needs to generate each month.
+      </div>
+      <input type="range" id="s-exp" min="1000" max="20000" value="4000" step="250">
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-header">
+        <div class="slider-label-wrap">
+          <span class="slider-label">Invested portfolio today</span>
+          <button class="tip-btn" data-tip="tip-sav">?</button>
+        </div>
+        <span class="slider-value" id="v-sav">$0</span>
+      </div>
+      <div class="tip-box" id="tip-sav">
+        Money <strong>already working in the market</strong> — 401k, IRA, brokerage accounts, index funds. Do not include cash savings, checking accounts, or your emergency fund. Those don't compound toward FI.
+      </div>
+      <input type="range" id="s-sav" min="0" max="1000000" value="0" step="5000">
+    </div>
+
+    <div class="section-gap"></div>
+    <div class="controls-section-label">Assumptions</div>
+
+    <div class="slider-group">
+      <div class="slider-header">
+        <div class="slider-label-wrap">
+          <span class="slider-label">Expected annual return</span>
+          <button class="tip-btn" data-tip="tip2">?</button>
+        </div>
+        <span class="slider-value" id="v-ret">8%</span>
+      </div>
+      <div class="tip-box" id="tip2">
+        Average annual growth rate of your invested portfolio. The S&amp;P 500 has historically averaged ~10% nominal. <strong>7–8% is a common conservative assumption</strong> when inflation is modeled separately.
+      </div>
+      <input type="range" id="s-ret" min="4" max="12" value="8" step="0.5">
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-header">
+        <div class="slider-label-wrap">
+          <span class="slider-label">Inflation rate</span>
+          <button class="tip-btn" data-tip="tip3">?</button>
+        </div>
+        <span class="slider-value" id="v-inf">3%</span>
+      </div>
+      <div class="tip-box" id="tip3">
+        How much purchasing power erodes per year. <strong>Your budget today won't buy the same things in 20–30 years.</strong> This adjusts your FI target to reflect what that spending will actually cost at retirement.
+      </div>
+      <input type="range" id="s-inf" min="1" max="6" value="3" step="0.5">
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-header">
+        <div class="slider-label-wrap">
+          <span class="slider-label">Withdrawal rate</span>
+          <button class="tip-btn" data-tip="tip4">?</button>
+        </div>
+        <span class="slider-value" id="v-wd">4%</span>
+      </div>
+      <div class="tip-box" id="tip4">
+        The percentage of your portfolio withdrawn annually to cover expenses. The <strong>4% rule</strong> originates from the Trinity Study — historically, 4%/year has sustained a portfolio for 30+ years across most market conditions.
+      </div>
+      <input type="range" id="s-wd" min="2" max="6" value="4" step="0.25">
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-header">
+        <div class="slider-label-wrap">
+          <span class="slider-label">Tax rate in retirement</span>
+          <button class="tip-btn" data-tip="tip5">?</button>
+        </div>
+        <span class="slider-value" id="v-tax">0%</span>
+      </div>
+      <div class="tip-box" id="tip5">
+        Estimated marginal rate on retirement withdrawals. <strong>Increasing this raises your FI number</strong> — you need a larger portfolio so that after taxes, withdrawals still cover your full monthly budget.
+        <div class="brackets">2024 federal brackets: 10% · 12% · 22% · 24% · 32% · 35% · 37%</div>
+      </div>
+      <input type="range" id="s-tax" min="0" max="37" value="0" step="1">
+    </div>
+
+    <div class="section-gap"></div>
+    <div class="controls-section-label">Retirement age scenarios</div>
+    <div class="toggle-wrap" id="btn-wrap"></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results">
+    <div class="results-label">Scenario analysis</div>
+    <div class="cards-grid" id="card-wrap"></div>
+
+    <div class="chart-wrap">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Portfolio growth trajectory</div>
+          <div class="chart-subtitle">Projected value year-by-year, assuming constant monthly contributions</div>
+        </div>
+        <div class="chart-legend" id="legend"></div>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="fi-c"></canvas>
+      </div>
+      <div class="chart-footnote">
+        Monthly budget is inflation-adjusted to each retirement year. FI number is grossed up for taxes where applicable so withdrawals fully cover living expenses. Monthly investment assumes constant contributions compounded monthly at the stated annual return.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <div class="footer-left">All figures in today's dollars unless otherwise noted &nbsp;·&nbsp; For educational purposes only &nbsp;·&nbsp; Not financial advice</div>
+  <div class="footer-right">FI Calculator</div>
+</div>
+
+<script>
+(function(){
+  var AGES = [45, 50, 55, 60, 65];
+  var COLORS = { 45:'#1A6BCC', 50:'#0A7C5C', 55:'#B8942A', 60:'#0A1F44', 65:'#8B3A62' };
+  var sel = { 50:true, 55:true, 60:true };
+  var chart = null;
+
+  document.querySelectorAll('.tip-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var box = document.getElementById(btn.getAttribute('data-tip'));
+      box.style.display = box.style.display === 'none' || box.style.display === '' ? 'block' : 'none';
+    });
+  });
+
+  function fmtM(n){
+    if(n >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
+    if(n >= 1e3) return '$' + Math.round(n/1e3) + 'K';
+    return '$' + Math.round(n);
+  }
+  function fmtMo(n){ return '$' + Math.round(n).toLocaleString() + '/mo'; }
+  function gv(id){ return parseFloat(document.getElementById(id).value); }
+
+  function calc(retAge){
+    var ca=gv('s-age'), fi=gv('s-exp'), sav=gv('s-sav');
+    var ret=gv('s-ret'), inf=gv('s-inf'), wd=gv('s-wd'), tax=gv('s-tax')/100;
+    var yrs = retAge - ca;
+    if(yrs <= 0) return null;
+    var r = ret/100/12, n = yrs*12;
+    var adjFI = fi * Math.pow(1 + inf/100, yrs);
+    var grossFI = tax > 0 ? adjFI/(1-tax) : adjFI;
+    var fiNum = grossFI * 12 / (wd/100);
+    var fvSav = sav * Math.pow(1+r, n);
+    var rem = fiNum - fvSav;
+    var pmt = r === 0 ? rem/n : rem*r / (Math.pow(1+r,n) - 1);
+    if(pmt < 0) pmt = 0;
+    return { yrs:yrs, fiNum:fiNum, adjFI:adjFI, pmt:pmt, r:r };
+  }
+
+  function portAt(yr, sav, pmt, r){
+    var n = yr*12, fvS = sav * Math.pow(1+r, n);
+    return r === 0 ? fvS + pmt*n : fvS + pmt*(Math.pow(1+r,n)-1)/r;
+  }
+
+  function update(){
+    var ca=gv('s-age'), sav=gv('s-sav'), fi=gv('s-exp');
+    var ret=gv('s-ret'), inf=gv('s-inf'), wd=gv('s-wd'), tax=gv('s-tax');
+
+    document.getElementById('v-age').textContent = ca + ' yrs';
+    document.getElementById('v-exp').textContent = '$' + fi.toLocaleString();
+    document.getElementById('v-sav').textContent = fmtM(sav);
+    document.getElementById('v-ret').textContent = ret + '%';
+    document.getElementById('v-inf').textContent = inf + '%';
+    document.getElementById('v-wd').textContent  = wd + '%';
+    document.getElementById('v-tax').textContent = tax + '%';
+
+    var validAges = AGES.filter(function(a){ return a > ca; });
+    var scens = [];
+    validAges.forEach(function(a){
+      if(sel[a]){ var c = calc(a); if(c) scens.push({age:a, yrs:c.yrs, fiNum:c.fiNum, adjFI:c.adjFI, pmt:c.pmt, r:c.r}); }
+    });
+
+    // Header FI number — use age 60 if selected, else first scenario
+    var hdrScen = scens.find(function(s){ return s.age === 60; }) || scens[0];
+    document.getElementById('hdr-fi').textContent = hdrScen ? fmtM(hdrScen.fiNum) : '—';
+
+    // Scenario toggle buttons
+    var bw = document.getElementById('btn-wrap');
+    bw.innerHTML = '';
+    validAges.forEach(function(age){
+      var btn = document.createElement('button');
+      btn.className = 'scenario-btn';
+      btn.textContent = 'Age ' + age;
+      var on = !!sel[age];
+      if(on){
+        btn.style.cssText = 'color:' + COLORS[age] + ';border-color:' + COLORS[age] + ';background:' + COLORS[age] + '12;';
+      }
+      btn.onclick = function(){
+        if(sel[age]){ if(Object.values(sel).filter(Boolean).length > 1) sel[age] = false; }
+        else sel[age] = true;
+        update();
+      };
+      bw.appendChild(btn);
+    });
+
+    // Cards
+    var cw = document.getElementById('card-wrap');
+    cw.innerHTML = scens.map(function(s){
+      var c = COLORS[s.age];
+      return '<div class="scenario-card">'
+        + '<div class="card-top-rule" style="background:' + c + ';"></div>'
+        + '<div class="card-header">'
+        + '<div class="card-dot" style="background:' + c + ';"></div>'
+        + '<div class="card-title">Retire at ' + s.age + ' &nbsp;&middot;&nbsp; ' + s.yrs + ' yrs</div>'
+        + '</div>'
+        + '<div class="card-row"><span class="card-row-label">Monthly budget</span><span class="card-row-val">' + fmtMo(s.adjFI) + '</span></div>'
+        + '<div class="card-row"><span class="card-row-label">FI number needed</span><span class="card-row-val">' + fmtM(s.fiNum) + '</span></div>'
+        + '<div class="card-row"><span class="card-row-label">Invest monthly</span><span class="card-row-val" style="color:' + c + ';">' + fmtMo(s.pmt) + '</span></div>'
+        + '</div>';
+    }).join('');
+
+    // Legend
+    document.getElementById('legend').innerHTML = scens.map(function(s){
+      return '<div class="legend-item">'
+        + '<div class="legend-dash" style="background:' + COLORS[s.age] + ';"></div>'
+        + 'Age ' + s.age
+        + '</div>';
+    }).join('');
+
+    // Chart
+    var maxYrs = 0;
+    scens.forEach(function(s){ if(s.yrs > maxYrs) maxYrs = s.yrs; });
+    if(maxYrs < 1) maxYrs = 1;
+    var labels = [];
+    for(var i = 0; i <= maxYrs; i++) labels.push(ca + i);
+
+    var datasets = scens.map(function(s){
+      return {
+        label: 'Age ' + s.age,
+        data: labels.map(function(_,i){ return i <= s.yrs ? Math.round(portAt(i, sav, s.pmt, s.r)) : null; }),
+        borderColor: COLORS[s.age],
+        backgroundColor: 'transparent',
+        borderWidth: 2,
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        tension: 0.35,
+        spanGaps: false
+      };
+    });
+
+    if(chart){
+      chart.data.labels = labels;
+      chart.data.datasets = datasets;
+      chart.update('none');
+    } else {
+      chart = new Chart(document.getElementById('fi-c').getContext('2d'), {
+        type: 'line',
+        data: { labels:labels, datasets:datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode:'index', intersect:false },
+          plugins: {
+            legend: { display:false },
+            tooltip: {
+              backgroundColor: '#0A1F44',
+              titleFont: { family:"'Source Sans 3', sans-serif", size:12, weight:'600' },
+              bodyFont:  { family:"'Source Sans 3', sans-serif", size:12 },
+              padding: 12,
+              callbacks: {
+                title: function(i){ return 'Age ' + i[0].label; },
+                label: function(i){ return '  ' + i.dataset.label + ':  ' + fmtM(i.raw); }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color:'rgba(0,0,0,0.05)', lineWidth:1 },
+              ticks: { font:{ family:"'Source Sans 3', sans-serif", size:11 }, color:'#8A96A8', maxTicksLimit:10 },
+              border: { color: '#C8D0DC' }
+            },
+            y: {
+              grid: { color:'rgba(0,0,0,0.05)', lineWidth:1 },
+              ticks: { font:{ family:"'Source Sans 3', sans-serif", size:11 }, color:'#8A96A8', maxTicksLimit:6, callback:function(v){ return fmtM(v); } },
+              border: { color: '#C8D0DC' }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  ['s-age','s-exp','s-sav','s-ret','s-inf','s-wd','s-tax'].forEach(function(id){
+    document.getElementById(id).addEventListener('input', update);
+  });
+  update();
+})();
+</script>
+</body>
+</html>
